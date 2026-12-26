@@ -2,9 +2,9 @@ name: Continuous integration
 
 on:
   push:
-    branches: [main, develop]
+    branches: ['1.0.0', '2.0.0', '3.0.0', '4.0.0', 'main', 'develop']
   pull_request:
-    branches: [main, develop]
+    branches: ['1.0.0', '2.0.0', '3.0.0', '4.0.0', 'main', 'develop']
   schedule:
     # CI mingguan setiap hari Sabtu (00:00 UTC)
     - cron: '0 0 * * 6'
