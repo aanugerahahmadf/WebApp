@@ -1,9 +1,9 @@
 {
   "appId": "id.dekorasi.pengantin.admin",
-  "appName": "Timeless Florals Admin",
+  "appName": "Timeless Florals - Florist Shop Admin",
   "webDir": "dist",
   "server": {
-    "url": "http://127.0.0.1:8000/admin",
+    "url": "http://127.0.0.1:8000/admin/signin",
     "androidScheme": "http",
     "iosScheme": "http",
     "cleartext": true

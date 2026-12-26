@@ -1477,7 +1477,7 @@ class AuthController extends Controller
             'Verifikasi email kamu: '.config('app.url')."/api/verify-email?token={$token}&email={$user->email}",
             function ($message) use ($user) {
                 $message->to($user->email)
-                    ->subject('Verifikasi Email - Timeless Florals');
+                    ->subject('Verifikasi Email - Timeless Florals - Florist Shop');
             }
         );
 

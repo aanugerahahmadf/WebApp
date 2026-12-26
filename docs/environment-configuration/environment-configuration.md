@@ -39,7 +39,7 @@ kredensial database, konfigurasi mail, API key pihak ketiga, serta nilai
 default untuk driver session, cache, dan queue.
 
 ```dotenv
-APP_NAME="Timeless Florals"
+APP_NAME="Timeless Florals - Florist Shop"
 APP_ENV=local
 APP_KEY=
 APP_DEBUG=true
@@ -394,7 +394,7 @@ diwarisi secara otomatis.
 ```dotenv
 # .env — sumber kebenaran tunggal untuk rahasia
 DB_HOST=127.0.0.1
-DB_DATABASE=wedding_flowers_decorasi
+DB_DATABASE=timeless_florals_florist_shop
 DB_USERNAME=root
 DB_PASSWORD=secret
 

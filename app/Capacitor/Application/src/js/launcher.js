@@ -77,7 +77,7 @@ retryEl?.addEventListener('click', () => {
     probe();
 });
 
-if (titleEl) titleEl.textContent = 'Timeless Florals';
+if (titleEl) titleEl.textContent = 'Timeless Florals - Florist Shop';
 
 // Never leave the splash screen spinning forever.
 setTimeout(() => {

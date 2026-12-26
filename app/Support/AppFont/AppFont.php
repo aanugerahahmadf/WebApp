@@ -122,7 +122,7 @@ class AppFont
             'bg_color' => '',
             'radius' => 8,
             'transform' => 'none',
-            'brand_name' => (string) config('app-font.brand_name', 'Timeless Florals'),
+            'brand_name' => (string) config('app-font.brand_name', 'Timeless Florals - Florist Shop'),
             'brand_logo' => '/images/logo.png',
             'custom_css' => '',
         ];
@@ -244,13 +244,13 @@ class AppFont
 
     public static function brandName(): string
     {
-        $v = trim((string) self::g('brand_name', 'Timeless Florals'));
-        $name = $v === '' ? 'Timeless Florals' : $v;
+        $v = trim((string) self::g('brand_name', 'Timeless Florals - Florist Shop'));
+        $name = $v === '' ? 'Timeless Florals - Florist Shop' : $v;
 
         // Nama brand ikut bahasa.
         //
-        // Kunci terjemahannya sudah ada ("Timeless Florals" ->
-        // "Timeless Florals" di lang/en.json). Tanpa ini, judul
+        // Kunci terjemahannya sudah ada ("Timeless Florals - Florist Shop" ->
+        // "Timeless Florals - Florist Shop" di lang/en.json). Tanpa ini, judul
         // jendela aplikasi desktop (Electron memakai <title>) tetap Bahasa
         // Indonesia walau panelnya sudah English -- jadi judulnya tidak
         // tersambung ke language switcher.

@@ -1,6 +1,6 @@
 {
   "appId": "id.dekorasi.pengantin.user",
-  "appName": "Timeless Florals",
+  "appName": "Timeless Florals - Florist Shop",
   "webDir": "dist",
   "server": {
     "url": "http://127.0.0.1:8000/home",

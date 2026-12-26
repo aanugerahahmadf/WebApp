@@ -13,21 +13,26 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Timeless Florals'),
+    'name' => env('APP_NAME', 'Timeless Florals - Florist Shop'),
 
     /*
     |--------------------------------------------------------------------------
     | Application Version (API)
     |--------------------------------------------------------------------------
     |
-    | Versi backend, di-upsert otomatis setiap Sabtu oleh
+    | Skema versi:
+    | - Release      : 1.0.0
+    | - Bug fix      : 1.0.1, 1.0.2, 1.0.3, ...
+    | - Perubahan besar: 2.0.0, 3.0.0, 4.0.0, ...
+    |
+    | Versi backend di-upsert otomatis tiap Sabtu oleh
     | scripts/weekly_saturday_update.ps1 (folder root) supaya sinkron dengan
     | versionName aplikasi HP. Bila APP_VERSION tidak ada di .env, fallback
     | di bawah tetap membuat config('app.version') valid.
     |
     */
 
-    'version' => env('APP_VERSION', '1.0.0+2'),
+    'version' => env('APP_VERSION', '1.0.0'),
 
     /*
     |--------------------------------------------------------------------------

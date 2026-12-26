@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'paths' => ['api/*', 'sanctum/csrf-cookie', 'up'],
+    'paths' => ['api/*', 'graphql', 'sanctum/csrf-cookie', 'up'],
 
     'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
@@ -21,14 +21,24 @@ return [
     // bisa menunjuk origin yang sama (kasus umum: satu domain untuk web, API,
     // dan panel admin). Tanpa itu domain itu muncul dua kali di header
     // Access-Control-Allow-Origin.
-    'allowed_origins' => array_values(array_unique(array_filter([
-        env('FRONTEND_URL', 'https://localhost'),
-        env('ADMIN_URL', 'https://localhost'),
-        'http://localhost:5173',
-        'http://localhost:4200',
-        'http://127.0.0.1:5173',
-        'http://127.0.0.1:4200',
-    ]))),
+    // Origin lokal untuk web & mobile (:8000), emulator (:8000) dan perangkat
+    // fisik di LAN (ditambahkan lewat MOBILE_APP_ORIGINS di .env). GraphQL
+    // Lighthouse berada di root `/graphql`, bukan `/api/graphql`, sehingga
+    // precisanya juga tercakup oleh `paths` di atas.
+    'allowed_origins' => array_values(array_unique(array_filter(array_merge(
+        [
+            env('FRONTEND_URL', 'https://localhost'),
+            env('ADMIN_URL', 'https://localhost'),
+            'http://localhost:5173',
+            'http://localhost:4200',
+            'http://127.0.0.1:5173',
+            'http://127.0.0.1:4200',
+            'http://localhost:8000',
+            'http://127.0.0.1:8000',
+            'http://10.0.2.2:8000',
+        ],
+        array_map('trim', explode(',', (string) env('MOBILE_APP_ORIGINS', ''))),
+    )))),
 
     'allowed_origins_patterns' => [],
 

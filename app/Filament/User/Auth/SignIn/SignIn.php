@@ -66,7 +66,7 @@ class SignIn extends BaseLogin
 
     public function getHeading(): string|Htmlable
     {
-        return __('Selamat Datang di Timeless Florals');
+        return __('Selamat Datang di Timeless Florals - Florist Shop');
     }
 
     /**
@@ -338,7 +338,7 @@ class SignIn extends BaseLogin
 
         Notification::make()
             ->title(__('Selamat Datang Kembali!'))
-            ->body(__('Anda telah berhasil masuk ke sistem Timeless Florals pada :time.', ['time' => now()->format('H:i:s')]))
+            ->body(__('Anda telah berhasil masuk ke sistem Timeless Florals - Florist Shop pada :time.', ['time' => now()->format('H:i:s')]))
             ->success()
             ->send();
 

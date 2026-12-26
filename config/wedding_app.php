@@ -8,14 +8,14 @@ return [
     |--------------------------------------------------------------------------
     | Dikelola dari backend Filament; mobile app wajib ambil dari API /api/settings.
     */
-    'app_name' => env('WEDDING_APP_NAME', 'Timeless Florals'),
+    'app_name' => env('WEDDING_APP_NAME', 'Timeless Florals - Florist Shop'),
 
     /*
     |--------------------------------------------------------------------------
     | Owner / brand name
     |--------------------------------------------------------------------------
     */
-    'owner_name' => env('WEDDING_APP_OWNER_NAME', 'Timeless Florals'),
+    'owner_name' => env('WEDDING_APP_OWNER_NAME', 'Timeless Florals - Florist Shop'),
 
     /*
     |--------------------------------------------------------------------------

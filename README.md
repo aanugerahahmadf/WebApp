@@ -1,4 +1,4 @@
-# Timeless Florals — Timeless Florals
+# Timeless Florals - Florist Shop — Timeless Florals - Florist Shop
 
 Aplikasi multi-platform untuk perencanaan pernikahan dan perdagangan dekorasi.
 Menggabungkan katalog pelanggan, pesanan, pembayaran, obrolan, notifikasi,
@@ -204,7 +204,7 @@ APP_TIMEZONE=Asia/Jakarta
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=wedding_flowers_decorasi
+DB_DATABASE=timeless_florals_florist_shop
 DB_USERNAME=root
 DB_PASSWORD=
 ```

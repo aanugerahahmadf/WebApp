@@ -1,10 +1,10 @@
 # Kebijakan Privasi
 
-**Timeless Florals**  
+**Timeless Florals - Florist Shop**  
 Versi: 1.0  
 Tanggal berlaku: 24 Oktober 2026
 
-Dokumen ini menjelaskan bagaimana Timeless Florals ("kami")
+Dokumen ini menjelaskan bagaimana Timeless Florals - Florist Shop ("kami")
 mengumpulkan, menggunakan, menyimpan, melindungi, dan membagikan informasi
 ketika Anda menggunakan aplikasi web, aplikasi mobile, aplikasi desktop,
 layanan katalog, pemesanan, pembayaran, pesan, dan fitur pendukung lainnya

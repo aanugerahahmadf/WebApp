@@ -333,13 +333,17 @@ class DeveloperStudioEndpoint extends Model
         $cleanUri = ltrim(str_replace('ai_core:', '', $this->uri), '/');
 
         return <<<PYTHON
+import os
 import requests
 
 AI_CORE_URL = "http://127.0.0.1:5000/{$cleanUri}"
+# Kunci internal bersama WebApp <-> AI Core (jangan pernah dikirim ke klien).
+AI_CORE_API_KEY = os.environ.get("AI_CORE_API_KEY", "")
 
 def call_ai_core():
     try:
-        response = requests.get(AI_CORE_URL, timeout=5)
+        headers = {"X-AI-Core-Key": AI_CORE_API_KEY} if AI_CORE_API_KEY else {}
+        response = requests.get(AI_CORE_URL, headers=headers, timeout=5)
         if response.status_code == 200:
             print("Response:", response.json())
             return response.json()

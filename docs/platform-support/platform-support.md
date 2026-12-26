@@ -1,6 +1,6 @@
 # Arsitektur Dukungan Platform (Capacitor)
 
-Dokumen ini menjelaskan bagaimana aplikasi Laravel Timeless Florals CBIR menangani
+Dokumen ini menjelaskan bagaimana aplikasi Laravel Timeless Florals - Florist Shop CBIR menangani
 tiga lingkungan runtime: browser web, shell mobile Capacitor (Android/iOS), dan
 shell desktop Capacitor (Electron untuk Windows/macOS).
 

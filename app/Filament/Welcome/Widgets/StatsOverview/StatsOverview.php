@@ -26,9 +26,9 @@ class StatsOverview extends BaseWidget
     protected function getStats(): array
     {
         // Panel welcome bisa dijelajahi guest: sapaan memakai nama user
-        // atau "Tamu" bila belum login.
+        // atau nama brand bila belum login.
         $user = Auth::user();
-        $name = $user?->full_name ?? $user?->username ?? __('Tamu');
+        $name = $user?->full_name ?? $user?->username ?? __('Timeless Florals - Florist Shop');
         $avatarUrl = $user?->getFilamentAvatarUrl() ?? $user?->avatar_url ?? null;
         $signInUrl = Filament::getPanel('welcome')?->getLoginUrl()
             ?? Filament::getPanel('user')?->getLoginUrl()

@@ -1,6 +1,6 @@
 # Indeks Dokumentasi
 
-Dokumen teknis aplikasi Timeless Florals (Mobile & Backend).
+Dokumen teknis aplikasi Timeless Florals - Florist Shop (Mobile & Backend).
 Seluruh dokumen memakai Bahasa Indonesia.
 
 ## Daftar Lengkap Dokumen

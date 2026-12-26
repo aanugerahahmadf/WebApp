@@ -8,7 +8,7 @@ services:
         ports:
             - '8000:80'
         environment:
-            - APP_NAME="Timeless Florals"
+            - APP_NAME="Timeless Florals - Florist Shop"
             - APP_ENV=local
             - APP_DEBUG=true
             - 'APP_URL=http://localhost:8000'
@@ -17,7 +17,7 @@ services:
             - DB_CONNECTION=pgsql
             - DB_HOST=postgres
             - DB_PORT=5432
-            - 'DB_DATABASE=${DB_DATABASE:-admin_panel_cbir}'
+            - 'DB_DATABASE=${DB_DATABASE:-timeless_florals_florist_shop}'
             - 'DB_USERNAME=${DB_USERNAME:-postgres}'
             - 'DB_PASSWORD=${DB_PASSWORD:-password}'
             - 'DB_SSLMODE=disable'
@@ -54,7 +54,7 @@ services:
         container_name: admin-panel-postgres
         restart: unless-stopped
         environment:
-            POSTGRES_DB: '${DB_DATABASE:-admin_panel_cbir}'
+            POSTGRES_DB: '${DB_DATABASE:-timeless_florals_florist_shop}'
             POSTGRES_USER: '${DB_USERNAME:-postgres}'
             POSTGRES_PASSWORD: '${DB_PASSWORD:-password}'
         ports:
@@ -71,7 +71,7 @@ services:
                 - '-U'
                 - '${DB_USERNAME:-postgres}'
                 - '-d'
-                - '${DB_DATABASE:-admin_panel_cbir}'
+                - '${DB_DATABASE:-timeless_florals_florist_shop}'
             retries: 5
             timeout: 5s
             interval: 5s

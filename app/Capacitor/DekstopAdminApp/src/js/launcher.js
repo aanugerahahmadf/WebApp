@@ -7,11 +7,11 @@
  * forwards the WebView to the panel or shows a retry UI.
  *
  * Keep PANEL_URL in sync with capacitor.config.json:
- *   npm run set:url -- http://10.0.2.2:8000/admin
+ *   npm run set:url -- http://10.0.2.2:8000/admin/signin
  */
 
 /** @type {string} Panel root, i.e. `server.url` from capacitor.config.json. */
-const PANEL_URL = 'http://127.0.0.1:8000/admin';
+const PANEL_URL = 'http://127.0.0.1:8000/admin/signin';
 
 /** How long to wait for the panel before showing the retry UI. */
 const PROBE_TIMEOUT_MS = 12000;
@@ -77,7 +77,7 @@ retryEl?.addEventListener('click', () => {
     probe();
 });
 
-if (titleEl) titleEl.textContent = 'Timeless Florals Admin';
+if (titleEl) titleEl.textContent = 'Timeless Florals - Florist Shop Admin';
 
 // Never leave the splash screen spinning forever.
 setTimeout(() => {

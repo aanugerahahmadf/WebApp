@@ -177,7 +177,7 @@ if ($item) {
     }
 }
 
-$appName = config('app.name', 'Timeless Florals');
+$appName = config('app.name', 'Timeless Florals - Florist Shop');
 $now     = now()->format('d M Y, H:i');
 @endphp
 

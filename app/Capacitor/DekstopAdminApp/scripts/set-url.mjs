@@ -1,8 +1,8 @@
 /**
  * Point this Capacitor shell at a Laravel backend.
  *
- *   npm run set:url -- http://10.0.2.2:8000/admin
- *   npm run set:url -- https://dekorasi.example.com/admin
+ *   npm run set:url -- http://10.0.2.2:8000/admin/signin
+ *   npm run set:url -- https://dekorasi.example.com/admin/signin
  *
  * Writes the URL to both places that need it:
  *   - capacitor.config.json  -> `server.url`, used by Android and iOS
@@ -21,13 +21,13 @@ const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const raw = (process.argv[2] ?? '').trim().replace(/\/+$/, '');
 
 if (!raw) {
-    console.error('Usage: npm run set:url -- <panel-url>\nExample: npm run set:url -- http://10.0.2.2:8000/admin');
+    console.error('Usage: npm run set:url -- <panel-url>\nExample: npm run set:url -- http://10.0.2.2:8000/admin/signin');
 
     process.exit(1);
 }
 
 if (!/^https?:\/\//i.test(raw)) {
-    console.error(`\`${raw}\` is not an http(s) URL. Use the full origin plus the panel path, e.g. http://10.0.2.2:8000/admin`);
+    console.error(`\`${raw}\` is not an http(s) URL. Use the full origin plus the panel path, e.g. http://10.0.2.2:8000/admin/signin`);
 
     process.exit(1);
 }

@@ -1,6 +1,6 @@
 # Panduan Deployment Produksi Web
 
-Panduan ini mencakup proses membangun, mengkonfigurasi, dan men-deploy aplikasi Laravel Timeless Florals CBIR untuk lingkungan produksi web.
+Panduan ini mencakup proses membangun, mengkonfigurasi, dan men-deploy aplikasi Laravel Timeless Florals - Florist Shop CBIR untuk lingkungan produksi web.
 
 ---
 
@@ -42,7 +42,7 @@ VITE_PLATFORM=web
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=wedding_flowers_decorasi
+DB_DATABASE=timeless_florals_florist_shop
 DB_USERNAME=dbuser
 DB_PASSWORD=secret
 
