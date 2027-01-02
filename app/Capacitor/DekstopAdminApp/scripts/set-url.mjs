@@ -26,11 +26,20 @@ if (!raw) {
     process.exit(1);
 }
 
-if (!/^https?:\/\//i.test(raw)) {
-    console.error(`\`${raw}\` is not an http(s) URL. Use the full origin plus the panel path, e.g. http://10.0.2.2:8000/admin/signin`);
-
+let target;
+try {
+    target = new URL(raw);
+} catch {
+    console.error(`\`${raw}\` is not a valid URL. Use the full origin plus the panel path, e.g. http://10.0.2.2:8000/admin/signin`);
     process.exit(1);
 }
+
+if (target.protocol !== 'https:' && target.protocol !== 'http:') {
+    console.error(`\`${raw}\` must use http:// or https://.`);
+    process.exit(1);
+}
+
+const normalizedUrl = target.toString().replace(/\/+$/, '');
 
 const configPath = resolve(appRoot, 'capacitor.config.json');
 const launcherPath = resolve(appRoot, 'src/js/launcher.js');
@@ -38,13 +47,21 @@ const launcherPath = resolve(appRoot, 'src/js/launcher.js');
 // ── capacitor.config.json ───────────────────────────────────────────────────
 const config = JSON.parse(readFileSync(configPath, 'utf8'));
 
-config.server = { ...(config.server ?? {}), url: raw };
+config.server = { ...(config.server ?? {}), url: normalizedUrl };
 
 // Plain http only works against a dev host; production must be https so the
 // WebView gets a secure context (service workers, camera, secure cookies).
-const isLocalDev = /^http:\/\//i.test(raw);
+const isLocalDev = target.protocol === 'http:';
+const host = target.hostname.toLowerCase();
+const isLocalHost =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '10.0.2.2' ||
+    /^192\.168\.\d{1,3}\.\d{1,3}$/.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(host) ||
+    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
 
-if (isLocalDev && !/^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(raw)) {
+if (isLocalDev && !isLocalHost) {
     console.error('HTTP hanya diizinkan untuk host development lokal/private. Gunakan HTTPS untuk deployment.');
     process.exit(1);
 }
@@ -63,9 +80,10 @@ writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
 
 // ── src/js/launcher.js ─────────────────────────────────────────────────────
 const launcher = readFileSync(launcherPath, 'utf8');
+const serializedUrl = JSON.stringify(normalizedUrl);
 const updated = launcher.replace(
-    /const PANEL_URL = '[^']*';/,
-    `const PANEL_URL = '${raw}';`,
+    /const PANEL_URL = (?:'(?:\\'|[^'])*'|"(?:\\"|[^"])*");/,
+    () => `const PANEL_URL = ${serializedUrl};`,
 );
 
 if (updated === launcher) {

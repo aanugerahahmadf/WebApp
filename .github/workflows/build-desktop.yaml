@@ -8,36 +8,143 @@ on:
   workflow_dispatch:
     inputs:
       app_url:
-        description: 'Public Laravel origin URL (e.g. https://app.example.com). Leave empty to use repo variable DESKTOP_APP_URL or default.'
+        description: 'Public Laravel HTTPS origin URL (e.g. https://app.example.com). Leave empty to use repo variable DESKTOP_APP_URL or default local URL.'
         required: false
         type: string
       release_tag:
-        description: 'Optional tag to create GitHub Release & publish GitHub Packages (e.g. v1.0.1)'
+        description: 'Optional tag to create GitHub Release & publish GitHub Packages (e.g. v1.0.1 or desktop-v1.0.1)'
         required: false
         type: string
 
+# Least-privilege default: write permissions are granted only to the
+# publish-packages and release jobs that need them.
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 concurrency:
   group: build-desktop-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  prepare:
+    name: Validate release metadata
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      should_release: ${{ steps.meta.outputs.should_release }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      app_origin: ${{ steps.meta.outputs.app_origin }}
+      using_default_url: ${{ steps.meta.outputs.using_default_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate tag, version, and target URL
+        id: meta
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          INPUT_URL: ${{ inputs.app_url }}
+          VAR_URL: ${{ vars.DESKTOP_APP_URL }}
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+
+          const refType = (process.env.REF_TYPE || '').trim();
+          const refName = (process.env.REF_NAME || '').trim();
+          const inputTag = (process.env.INPUT_TAG || '').trim();
+          const rawTag = refType === 'tag' ? refName : inputTag;
+
+          const outputLines = [];
+          const setOutput = (key, value) => outputLines.push(`${key}=${value}`);
+
+          let shouldRelease = false;
+          let version = '';
+          let prerelease = false;
+
+          if (rawTag) {
+            if (!/^(?:desktop-)?v?[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(rawTag)) {
+              console.error(`Invalid release tag: ${rawTag}. Expected semver tag like v1.0.1 or desktop-v1.0.1.`);
+              process.exit(1);
+            }
+            shouldRelease = true;
+            version = rawTag.replace(/^(?:desktop-)?v?/, '');
+            prerelease = /(?:^|[-.])(alpha|beta|rc)(?:[.-]|$)/i.test(rawTag);
+          } else {
+            const pkg = JSON.parse(fs.readFileSync('app/Capacitor/Application/package.json', 'utf8'));
+            version = pkg.version;
+          }
+
+          const rawOrigin = ((process.env.INPUT_URL || '').trim() || (process.env.VAR_URL || '').trim()).replace(/\/+$/, '');
+          let appOrigin = '';
+          let usingDefaultUrl = true;
+
+          if (rawOrigin) {
+            let parsed;
+            try {
+              parsed = new URL(rawOrigin);
+            } catch {
+              console.error(`Invalid app_url / DESKTOP_APP_URL: ${rawOrigin}`);
+              process.exit(1);
+            }
+            const host = parsed.hostname.toLowerCase();
+            const isLocalHost =
+              host === 'localhost' ||
+              host === '127.0.0.1' ||
+              host === '10.0.2.2' ||
+              /^192\.168\.\d{1,3}\.\d{1,3}$/.test(host) ||
+              /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(host) ||
+              /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+
+            if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocalHost)) {
+              console.error('app_url / DESKTOP_APP_URL must use https:// (http:// is only allowed for local/private dev hosts).');
+              process.exit(1);
+            }
+            if (parsed.username || parsed.password) {
+              console.error('app_url / DESKTOP_APP_URL must not contain credentials.');
+              process.exit(1);
+            }
+            appOrigin = parsed.origin;
+            usingDefaultUrl = false;
+          } else {
+            console.log('::warning::No app_url or DESKTOP_APP_URL configured; built .exe installers will use the checked-in capacitor.config.json URL (http://127.0.0.1:8000).');
+          }
+
+          setOutput('tag', rawTag);
+          setOutput('version', version);
+          setOutput('should_release', String(shouldRelease));
+          setOutput('prerelease', String(prerelease));
+          setOutput('app_origin', appOrigin);
+          setOutput('using_default_url', String(usingDefaultUrl));
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `${outputLines.join('\n')}\n`);
+          EOF
+
   build-assets:
     name: Build desktop web assets
+    needs: [prepare]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
+
       - run: npm ci
       - run: npm run build:desktop
+
       - name: Verify build output
         run: test -f public/build/desktop/manifest.json
+
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-assets
@@ -47,6 +154,7 @@ jobs:
 
   build-windows:
     name: Build Windows .exe (${{ matrix.app_key }})
+    needs: [prepare]
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -60,67 +168,82 @@ jobs:
             panel_path: /admin/signin
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
-      - name: Resolve version
-        id: version
-        shell: pwsh
-        run: |
-          $rawTag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ inputs.release_tag }}" }
-          $ver = ($rawTag -replace '^(desktop-)?v', '').Trim()
-          if ([string]::IsNullOrWhiteSpace($ver) -or ($ver -notmatch '^\d+\.\d+\.\d+')) {
-            $pkg = Get-Content "${{ matrix.app_dir }}/package.json" -Raw | ConvertFrom-Json
-            $ver = $pkg.version
-          }
-          echo "version=$ver" >> $env:GITHUB_OUTPUT
-
-      - name: Sync package versions
-        shell: pwsh
-        run: |
-          $ver = "${{ steps.version.outputs.version }}"
-          foreach ($p in @("${{ matrix.app_dir }}/package.json", "${{ matrix.app_dir }}/electron/package.json")) {
-            $json = Get-Content $p -Raw | ConvertFrom-Json
-            $json.version = $ver
-            $json | ConvertTo-Json -Depth 10 | Set-Content $p -Encoding UTF8
-          }
-
-      - name: Configure public server URL (if provided)
+      - name: Verify Windows icon asset
         shell: pwsh
         env:
-          INPUT_URL: ${{ inputs.app_url }}
-          VAR_URL: ${{ vars.DESKTOP_APP_URL }}
+          APP_DIR: ${{ matrix.app_dir }}
         run: |
-          $origin = if (-not [string]::IsNullOrWhiteSpace($env:INPUT_URL)) { $env:INPUT_URL } else { $env:VAR_URL }
-          $origin = ($origin ?? '').Trim().TrimEnd('/')
-          if (-not [string]::IsNullOrWhiteSpace($origin)) {
-            $targetUrl = "$origin${{ matrix.panel_path }}"
-            Write-Host "Setting public URL: $targetUrl"
-            Push-Location "${{ matrix.app_dir }}"
-            npm run set:url -- "$targetUrl"
-            Pop-Location
-          } else {
-            Write-Warning "No app_url or DESKTOP_APP_URL provided; using existing capacitor.config.json server.url."
+          $iconPath = Join-Path $env:APP_DIR 'electron/assets/icon.ico'
+          if (-not (Test-Path $iconPath)) {
+            Write-Error "Missing Windows icon asset: $iconPath"
+            exit 1
           }
 
-      - name: Install dependencies
-        shell: pwsh
+      - name: Sync package versions
+        shell: bash
+        env:
+          APP_DIR: ${{ matrix.app_dir }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          npm --prefix "${{ matrix.app_dir }}" ci
-          npm --prefix "${{ matrix.app_dir }}/electron" ci
+          node <<'EOF'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const appDir = process.env.APP_DIR;
+          const ver = process.env.RELEASE_VERSION;
+          for (const rel of ['package.json', 'electron/package.json']) {
+            const p = path.join(appDir, rel);
+            const data = JSON.parse(fs.readFileSync(p, 'utf8'));
+            data.version = ver;
+            fs.writeFileSync(p, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+          }
+          EOF
+
+      - name: Configure server URL (if provided)
+        shell: bash
+        env:
+          APP_DIR: ${{ matrix.app_dir }}
+          APP_ORIGIN: ${{ needs.prepare.outputs.app_origin }}
+          PANEL_PATH: ${{ matrix.panel_path }}
+        run: |
+          if [ -n "$APP_ORIGIN" ]; then
+            TARGET_URL="${APP_ORIGIN}${PANEL_PATH}"
+            echo "Setting server URL: $TARGET_URL"
+            npm --prefix "$APP_DIR" run set:url -- "$TARGET_URL"
+          else
+            echo "::warning::No app_url or DESKTOP_APP_URL provided; using existing capacitor.config.json server.url."
+          fi
+
+      - name: Install dependencies
+        shell: bash
+        env:
+          APP_DIR: ${{ matrix.app_dir }}
+        run: |
+          npm --prefix "$APP_DIR" ci
+          npm --prefix "$APP_DIR/electron" ci
 
       - name: Build Windows .exe (NSIS + Portable)
-        shell: pwsh
-        run: npm --prefix "${{ matrix.app_dir }}" run desktop:pack:win
+        shell: bash
+        env:
+          APP_DIR: ${{ matrix.app_dir }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm --prefix "$APP_DIR" run desktop:pack:win
 
       - name: Verify .exe output
         shell: pwsh
+        env:
+          APP_DIR: ${{ matrix.app_dir }}
         run: |
-          $exes = Get-ChildItem -Path "${{ matrix.app_dir }}/electron/dist" -Filter "*.exe" -File
+          $distDir = Join-Path $env:APP_DIR 'electron/dist'
+          $exes = Get-ChildItem -Path $distDir -Filter '*.exe' -File
           if ($exes.Count -eq 0) {
-            Write-Error "No .exe files generated in ${{ matrix.app_dir }}/electron/dist"
+            Write-Error "No .exe files generated in $distDir"
             exit 1
           }
           $exes | Format-Table Name, Length
@@ -137,9 +260,15 @@ jobs:
 
   publish-packages:
     name: Publish GitHub Packages (${{ matrix.app_key }})
-    needs: [build-windows]
-    if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
+    needs: [prepare, build-windows]
+    if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: publish-desktop-packages-${{ needs.prepare.outputs.version }}-${{ matrix.app_key }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
@@ -150,44 +279,57 @@ jobs:
             app_dir: app/Capacitor/DekstopAdminApp
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           registry-url: 'https://npm.pkg.github.com'
           scope: '@aanugerahahmadf'
 
       - name: Sync version and publish to GitHub Packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_DIR: ${{ matrix.app_dir }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          RAW_TAG="${{ github.ref_type == 'tag' && github.ref_name || inputs.release_tag }}"
-          VER="${RAW_TAG#desktop-}"
-          VER="${VER#v}"
-          cd "${{ matrix.app_dir }}"
-          if echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+'; then
-            node -e "
-              const fs = require('fs');
-              const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-              p.version = process.argv[1];
-              fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
-            " "$VER"
-          fi
-          PKG_NAME=$(node -p "require('./package.json').name")
-          PKG_VER=$(node -p "require('./package.json').version")
+          set -euo pipefail
+          cd "$APP_DIR"
+          node <<'EOF'
+          const fs = require('node:fs');
+          const ver = process.env.RELEASE_VERSION;
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          pkg.version = ver;
+          fs.writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+          EOF
+          PKG_NAME="$(node -p "require('./package.json').name")"
+          PKG_VER="$(node -p "require('./package.json').version")"
           if npm view "${PKG_NAME}@${PKG_VER}" version >/dev/null 2>&1; then
-            echo "Package ${PKG_NAME}@${PKG_VER} already published; skipping."
-          else
-            npm publish --ignore-scripts
+            echo "Package ${PKG_NAME}@${PKG_VER} is already published; skipping."
+            exit 0
           fi
+          OUTPUT="$(npm publish --ignore-scripts 2>&1)" || {
+            echo "$OUTPUT"
+            if echo "$OUTPUT" | grep -Eqi "cannot publish over the previously published versions|409 Conflict"; then
+              echo "Package ${PKG_NAME}@${PKG_VER} was published concurrently; treating as success."
+              exit 0
+            fi
+            exit 1
+          }
+          echo "$OUTPUT"
 
   release:
     name: Create GitHub Release
-    needs: [build-assets, build-windows]
-    if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
+    needs: [prepare, build-assets, build-windows, publish-packages]
+    if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Download Windows .exe artifacts
         uses: actions/download-artifact@v4
@@ -196,27 +338,41 @@ jobs:
           path: release-artifacts
           merge-multiple: true
 
-      - name: Compute release tag & notes
-        id: meta
+      - name: Generate release notes
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          APP_ORIGIN: ${{ needs.prepare.outputs.app_origin }}
+          USING_DEFAULT_URL: ${{ needs.prepare.outputs.using_default_url }}
         run: |
-          TAG="${{ github.ref_type == 'tag' && github.ref_name || inputs.release_tag }}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           {
-            echo "## Desktop Release ($TAG)"
+            echo "## Desktop Release (${TAG})"
             echo ""
-            echo "Windows public executables (`.exe` Installer & Portable) for:"
-            echo "- **Dekorasi** (`app/Capacitor/Application`)"
-            echo "- **Dekorasi Admin** (`app/Capacitor/DekstopAdminApp`)"
+            cat <<'EOF'
+          Windows executables (`.exe` NSIS Installer & Portable) for:
+          - **Dekorasi** (`app/Capacitor/Application`)
+          - **Dekorasi Admin** (`app/Capacitor/DekstopAdminApp`)
+
+          GitHub Packages published:
+          EOF
+            echo "- \`@aanugerahahmadf/dekorasi-desktop-app@${VERSION}\`"
+            echo "- \`@aanugerahahmadf/dekorasi-desktop-admin@${VERSION}\`"
+            echo ""
+            if [ "$USING_DEFAULT_URL" = "true" ]; then
+              echo "> **Note:** Built with the default local server URL from \`capacitor.config.json\` (\`http://127.0.0.1:8000\`). Configure the \`DESKTOP_APP_URL\` repository variable (or pass \`app_url\` on manual dispatch) to target a public HTTPS backend."
+            else
+              echo "Configured backend origin: \`${APP_ORIGIN}\`"
+            fi
           } > release-notes.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
+          tag_name: ${{ needs.prepare.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: Desktop Release ${{ steps.meta.outputs.tag }}
+          name: Desktop Release ${{ needs.prepare.outputs.tag }}
           body_path: release-notes.md
           draft: false
-          prerelease: ${{ contains(steps.meta.outputs.tag, 'alpha') || contains(steps.meta.outputs.tag, 'beta') || contains(steps.meta.outputs.tag, 'rc') }}
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
           files: release-artifacts/*.exe
           generate_release_notes: true
