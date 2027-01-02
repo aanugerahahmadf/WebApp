@@ -190,15 +190,15 @@ jobs:
           node-version: 22
 
       - name: Verify Windows icon asset
-        shell: pwsh
+        shell: bash
         env:
           APP_DIR: ${{ matrix.app_dir }}
         run: |
-          $iconPath = Join-Path $env:APP_DIR 'electron/assets/icon.ico'
-          if (-not (Test-Path $iconPath)) {
-            Write-Error "Missing Windows icon asset: $iconPath"
+          ICON_PATH="${APP_DIR}/electron/assets/icon.ico"
+          if [ ! -f "$ICON_PATH" ]; then
+            echo "Missing Windows icon asset: $ICON_PATH" >&2
             exit 1
-          }
+          fi
 
       - name: Sync package versions
         shell: bash
@@ -250,17 +250,18 @@ jobs:
         run: npm --prefix "$APP_DIR" run desktop:pack:win
 
       - name: Verify .exe output
-        shell: pwsh
+        shell: bash
         env:
           APP_DIR: ${{ matrix.app_dir }}
         run: |
-          $distDir = Join-Path $env:APP_DIR 'electron/dist'
-          $exes = Get-ChildItem -Path $distDir -Filter '*.exe' -File
-          if ($exes.Count -eq 0) {
-            Write-Error "No .exe files generated in $distDir"
+          DIST_DIR="${APP_DIR}/electron/dist"
+          shopt -s nullglob
+          EXES=("${DIST_DIR}"/*.exe)
+          if [ "${#EXES[@]}" -eq 0 ]; then
+            echo "No .exe files generated in $DIST_DIR" >&2
             exit 1
-          }
-          $exes | Format-Table Name, Length
+          fi
+          ls -lh "${EXES[@]}"
 
       - name: Upload Windows .exe artifacts
         uses: actions/upload-artifact@v4

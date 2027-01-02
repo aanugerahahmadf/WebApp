@@ -117,10 +117,6 @@
         }
     },
     "scripts": {
-        "proto:generate": [
-            "Composer\\Config::disableProcessTimeout",
-            "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\generate-protos.ps1"
-        ],
         "grpc:serve": [
             "Composer\\Config::disableProcessTimeout",
             "vendor\\bin\\rr.exe serve -c .rr.yaml"
