@@ -559,9 +559,9 @@ Di Windows PowerShell, gunakan `vendor\bin\pint.bat` dan
 - Bangun aset dan jalankan migrasi melalui pipeline deployment, lalu
   hapus/bangun ulang cache Laravel sesuai kebutuhan.
 
-Workflow CI sudah tersedia di `.github/workflows/`: `ci.yml`,
-`build-web.yml`, `build-mobile.yml`, `build-desktop.yml`, `deploy-vps.yml`,
-`production-deploy.yml`, `summary.yml`.
+Workflow CI sudah tersedia di `.github/workflows/`: `ci.yaml`,
+`build-web.yaml`, `build-mobile.yaml`, `build-desktop.yaml`, `deploy-vps.yaml`,
+`production-deploy.yaml`, `summary.yaml`.
 
 ---
 

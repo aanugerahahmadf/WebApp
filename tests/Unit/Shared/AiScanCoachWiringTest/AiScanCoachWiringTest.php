@@ -15,7 +15,7 @@
  *     baterai terkuras, dan suara bisa bocor ke modal berikutnya.
  *
  * Modul JS-nya sendiri punya test sendiri (node --test
- * resources/js/ai-scan-coach/). Job `ai-scan-coach` di ci.yml yang memanggilnya.
+ * resources/js/ai-scan-coach/). Job `ai-scan-coach` di ci.yaml yang memanggilnya.
  * Test ini hanya menjaga pemasangan di Blade.
  */
 

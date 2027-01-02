@@ -1,5 +1,5 @@
 # Production compose for VPS deployment.
-# Pulls the pre-built GHCR image (works with .github/workflows/deploy-vps.yml).
+# Pulls the pre-built GHCR image (works with .github/workflows/deploy-vps.yaml).
 # Uses the 8000:80 port mapping (container serves nginx on port 80). Adjust APP_PORT if needed.
 #
 # Database: PostgreSQL (MySQL sudah dihapus dari seluruh stack).

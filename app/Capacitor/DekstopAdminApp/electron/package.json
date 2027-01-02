@@ -1,13 +1,14 @@
 {
   "name": "dekstop-admin-electron",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Electron platform project for the Dekorasi Admin desktop app.",
   "main": "build/main.js",
   "scripts": {
     "build": "tsc",
     "start": "electron .",
-    "pack": "npm run build && capacitor-electron vendor && electron-builder --config electron-builder.config.js"
+    "pack": "npm run build && capacitor-electron vendor && electron-builder --config electron-builder.config.js",
+    "pack:win": "npm run build && capacitor-electron vendor && electron-builder --win --x64 --config electron-builder.config.js"
   },
   "devDependencies": {
     "@capawesome/capacitor-electron": "^0.1.1",

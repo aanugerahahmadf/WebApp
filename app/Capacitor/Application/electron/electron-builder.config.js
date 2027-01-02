@@ -21,4 +21,21 @@ module.exports = {
     // Platform runtime + plugins, prepared by `capacitor-electron vendor`.
     { from: 'vendor/node_modules', to: 'node_modules' },
   ],
+  win: {
+    target: [
+      { target: 'nsis', arch: ['x64'] },
+      { target: 'portable', arch: ['x64'] },
+    ],
+    icon: 'assets/icon.ico',
+  },
+  nsis: {
+    oneClick: false,
+    allowToChangeInstallationDirectory: true,
+    createDesktopShortcut: true,
+    createStartMenuShortcut: true,
+    artifactName: 'Dekorasi-Setup-${version}-${arch}.${ext}',
+  },
+  portable: {
+    artifactName: 'Dekorasi-Portable-${version}-${arch}.${ext}',
+  },
 };

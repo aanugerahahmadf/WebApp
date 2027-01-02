@@ -109,7 +109,7 @@
 ├── tests/                    # Pest PHP tests
 ├── .env.example              # Template environment
 ├── cloudbuild.yaml           # GCP Cloud Build
-├── docker-compose.yml        # Docker services
+├── docker-compose.yaml       # Docker services
 ├── Dockerfile                # PHP-FPM Docker image
 ├── Dockerfile.cloudrun       # Cloud Run optimized
 ├── firebase.json             # Firebase emulator config
@@ -597,7 +597,7 @@
 
 ### Docker (local)
 ```yaml
-# docker-compose.yml
+# docker-compose.yaml
 services:
   app: PHP-FPM 8.2 + Nginx, port 8000
   mysql: MySQL 8.0, port 3307

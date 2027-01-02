@@ -413,7 +413,7 @@ public/
       assets/app-desktop.{hash}.js
 ```
 
-CI/CD (`.github/workflows/build-mobile.yml`, `build-desktop.yml`) mengasert
+CI/CD (`.github/workflows/build-mobile.yaml`, `build-desktop.yaml`) mengasert
 keberadaan `public/build/mobile/manifest.json` dan
 `public/build/desktop/manifest.json`.
 

@@ -69,5 +69,5 @@ jobs:
             echo "${{ secrets.VPS_GHCR_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
             cd /opt/wedding-api
             export IMAGE_NAME='${{ env.IMAGE }}'
-            docker compose -f docker-compose.prod.yml pull
-            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            docker compose -f docker-compose.prod.yaml pull
+            docker compose -f docker-compose.prod.yaml up -d --remove-orphans

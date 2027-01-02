@@ -1,0 +1,222 @@
+name: Build & Release Desktop (.exe)
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'desktop-v*'
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: 'Public Laravel origin URL (e.g. https://app.example.com). Leave empty to use repo variable DESKTOP_APP_URL or default.'
+        required: false
+        type: string
+      release_tag:
+        description: 'Optional tag to create GitHub Release & publish GitHub Packages (e.g. v1.0.1)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: build-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-assets:
+    name: Build desktop web assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build:desktop
+      - name: Verify build output
+        run: test -f public/build/desktop/manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-assets
+          path: public/build/desktop
+          if-no-files-found: error
+          retention-days: 7
+
+  build-windows:
+    name: Build Windows .exe (${{ matrix.app_key }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app_key: user
+            app_dir: app/Capacitor/Application
+            panel_path: /home
+          - app_key: admin
+            app_dir: app/Capacitor/DekstopAdminApp
+            panel_path: /admin/signin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          $rawTag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ inputs.release_tag }}" }
+          $ver = ($rawTag -replace '^(desktop-)?v', '').Trim()
+          if ([string]::IsNullOrWhiteSpace($ver) -or ($ver -notmatch '^\d+\.\d+\.\d+')) {
+            $pkg = Get-Content "${{ matrix.app_dir }}/package.json" -Raw | ConvertFrom-Json
+            $ver = $pkg.version
+          }
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Sync package versions
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.version }}"
+          foreach ($p in @("${{ matrix.app_dir }}/package.json", "${{ matrix.app_dir }}/electron/package.json")) {
+            $json = Get-Content $p -Raw | ConvertFrom-Json
+            $json.version = $ver
+            $json | ConvertTo-Json -Depth 10 | Set-Content $p -Encoding UTF8
+          }
+
+      - name: Configure public server URL (if provided)
+        shell: pwsh
+        env:
+          INPUT_URL: ${{ inputs.app_url }}
+          VAR_URL: ${{ vars.DESKTOP_APP_URL }}
+        run: |
+          $origin = if (-not [string]::IsNullOrWhiteSpace($env:INPUT_URL)) { $env:INPUT_URL } else { $env:VAR_URL }
+          $origin = ($origin ?? '').Trim().TrimEnd('/')
+          if (-not [string]::IsNullOrWhiteSpace($origin)) {
+            $targetUrl = "$origin${{ matrix.panel_path }}"
+            Write-Host "Setting public URL: $targetUrl"
+            Push-Location "${{ matrix.app_dir }}"
+            npm run set:url -- "$targetUrl"
+            Pop-Location
+          } else {
+            Write-Warning "No app_url or DESKTOP_APP_URL provided; using existing capacitor.config.json server.url."
+          }
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          npm --prefix "${{ matrix.app_dir }}" ci
+          npm --prefix "${{ matrix.app_dir }}/electron" ci
+
+      - name: Build Windows .exe (NSIS + Portable)
+        shell: pwsh
+        run: npm --prefix "${{ matrix.app_dir }}" run desktop:pack:win
+
+      - name: Verify .exe output
+        shell: pwsh
+        run: |
+          $exes = Get-ChildItem -Path "${{ matrix.app_dir }}/electron/dist" -Filter "*.exe" -File
+          if ($exes.Count -eq 0) {
+            Write-Error "No .exe files generated in ${{ matrix.app_dir }}/electron/dist"
+            exit 1
+          }
+          $exes | Format-Table Name, Length
+
+      - name: Upload Windows .exe artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows-${{ matrix.app_key }}
+          path: |
+            ${{ matrix.app_dir }}/electron/dist/*.exe
+            ${{ matrix.app_dir }}/electron/dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-packages:
+    name: Publish GitHub Packages (${{ matrix.app_key }})
+    needs: [build-windows]
+    if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app_key: user
+            app_dir: app/Capacitor/Application
+          - app_key: admin
+            app_dir: app/Capacitor/DekstopAdminApp
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@aanugerahahmadf'
+
+      - name: Sync version and publish to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RAW_TAG="${{ github.ref_type == 'tag' && github.ref_name || inputs.release_tag }}"
+          VER="${RAW_TAG#desktop-}"
+          VER="${VER#v}"
+          cd "${{ matrix.app_dir }}"
+          if echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+'; then
+            node -e "
+              const fs = require('fs');
+              const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+              p.version = process.argv[1];
+              fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+            " "$VER"
+          fi
+          PKG_NAME=$(node -p "require('./package.json').name")
+          PKG_VER=$(node -p "require('./package.json').version")
+          if npm view "${PKG_NAME}@${PKG_VER}" version >/dev/null 2>&1; then
+            echo "Package ${PKG_NAME}@${PKG_VER} already published; skipping."
+          else
+            npm publish --ignore-scripts
+          fi
+
+  release:
+    name: Create GitHub Release
+    needs: [build-assets, build-windows]
+    if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Windows .exe artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-windows-*
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Compute release tag & notes
+        id: meta
+        run: |
+          TAG="${{ github.ref_type == 'tag' && github.ref_name || inputs.release_tag }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Desktop Release ($TAG)"
+            echo ""
+            echo "Windows public executables (`.exe` Installer & Portable) for:"
+            echo "- **Dekorasi** (`app/Capacitor/Application`)"
+            echo "- **Dekorasi Admin** (`app/Capacitor/DekstopAdminApp`)"
+          } > release-notes.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Desktop Release ${{ steps.meta.outputs.tag }}
+          body_path: release-notes.md
+          draft: false
+          prerelease: ${{ contains(steps.meta.outputs.tag, 'alpha') || contains(steps.meta.outputs.tag, 'beta') || contains(steps.meta.outputs.tag, 'rc') }}
+          files: release-artifacts/*.exe
+          generate_release_notes: true

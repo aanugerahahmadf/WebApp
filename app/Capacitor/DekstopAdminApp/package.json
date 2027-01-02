@@ -1,7 +1,15 @@
 {
-  "name": "capacitor-dekstop-admin-app",
+  "name": "@aanugerahahmadf/dekorasi-desktop-admin",
   "version": "1.0.0",
   "description": "Electron desktop shell for the Filament admin panel (also builds for Android and iOS)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aanugerahahmadf/WebApp.git",
+    "directory": "app/Capacitor/DekstopAdminApp"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "type": "module",
   "keywords": [
     "capacitor",
@@ -19,6 +27,7 @@
     "sync": "npm run build && cap sync @capawesome/capacitor-electron",
     "desktop": "node scripts/run-desktop.mjs",
     "desktop:pack": "npm run sync && npm --prefix electron run pack",
+    "desktop:pack:win": "npm run sync && npm --prefix electron run pack:win",
     "android": "npm run build && cap run android",
     "ios": "npm run build && cap run ios"
   },
@@ -35,5 +44,18 @@
     "vite": "^7.3.1"
   },
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "files": [
+    "src/",
+    "scripts/",
+    "capacitor.config.json",
+    "vite.config.ts",
+    "README.md",
+    "electron/main.ts",
+    "electron/capacitor.electron.config.ts",
+    "electron/electron-builder.config.js",
+    "electron/package.json",
+    "electron/tsconfig.json",
+    "electron/assets/"
+  ]
 }

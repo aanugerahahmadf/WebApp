@@ -64,7 +64,7 @@
             DB_CONNECTION dari .env, dan .env produksi menunjuk MySQL. Akibatnya
             `php artisan test` secara lokal bisa menyasar database MySQL asli
             bernama "testing". Kunci keduanya di sini supaya hasil lokal sama
-            dengan CI (ci.yml menyetel sqlite + :memory: di level job).
+            dengan CI (ci.yaml menyetel sqlite + :memory: di level job).
         -->
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
